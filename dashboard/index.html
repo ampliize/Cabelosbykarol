@@ -534,18 +534,18 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
         <div class="sub" id="b-sub"></div>
       </div>
     </header>
-    <section class="grid kpis" id="b-kpis"></section>
-    <section class="card" style="margin-bottom:12px">
+    <section class="grid kpis so-financeiro" id="b-kpis"></section>
+    <section class="card so-financeiro" style="margin-bottom:12px">
       <h2>Agendamentos por dia</h2>
       <div class="desc">Agenda do salão no Belasis, feita e confirmada pela equipe (sem cancelados). Barras claras são os próximos dias já marcados.</div>
       <div id="b-dias"></div>
     </section>
-    <section class="grid half">
+    <section class="grid half so-financeiro">
       <div class="card"><h2>Serviços mais agendados</h2><div class="desc">No período, contando cada serviço do agendamento.</div><div id="b-servicos"></div></div>
       <div class="card"><h2>Atendimentos por profissional</h2><div class="desc">No período.</div><div id="b-prof"></div></div>
     </section>
     <section class="grid half">
-      <div class="card"><h2>Agenda ocupada nos próximos dias</h2><div class="desc">% do tempo de trabalho de cada profissional já agendado nos próximos 7 dias. Folgas não entram na conta.</div><div id="b-ocup"></div></div>
+      <div class="card so-financeiro"><h2>Agenda ocupada nos próximos dias</h2><div class="desc">% do tempo de trabalho de cada profissional já agendado nos próximos 7 dias. Folgas não entram na conta.</div><div id="b-ocup"></div></div>
       <div class="card"><h2>Pré-agendamentos da assistente</h2><div class="desc">Pedidos feitos pelo WhatsApp. Entram no Belasis como não confirmados; a equipe confere e confirma com a cliente.</div><div class="tablewrap" id="b-pre"></div></div>
     </section>
   </section>
@@ -739,6 +739,12 @@ function hbars(el, rows, color, valueFmt = (v) => fmt.format(v)) {
 function renderBelasis(b) {
   if (!b) { $('#belasis').hidden = true; return; }
   $('#belasis').hidden = aba !== 'salao';
+  document.querySelectorAll('#belasis .so-financeiro').forEach(x => x.hidden = !!b.restrito);
+  if (b.restrito) {
+    $('#b-sub').textContent = `Sincronizado ${hora(b.sincronizado_em)} · os números do salão ficam visíveis só para a administração`;
+    renderPreAgendamentos(b.pre_agendamentos || []);
+    return;
+  }
   const t = b.totais, p = b.periodo, n7 = b.proximos_7_dias;
   $('#b-sub').textContent = `Sincronizado ${hora(b.sincronizado_em)}${b.fila_pendente ? ` · sincronizando (${b.fila_pendente} leituras na fila)` : ''} · somente leitura`;
   const canc = p.agendamentos ? p.cancelados_ou_faltas / p.agendamentos : null;
@@ -774,7 +780,9 @@ function renderBelasis(b) {
   hbars($('#b-servicos'), b.top_servicos.map(r => ({ label: r.nome, v: r.total })), 'var(--series-1)');
   hbars($('#b-prof'), b.por_profissional.map(r => ({ label: r.nome, v: r.total })), 'var(--series-1)');
   hbars($('#b-ocup'), b.ocupacao_proximos_dias.map(r => ({ label: `${r.nome} · ${String(r.livres_h ?? 0).replace(".", ",")}h livres na semana`, v: r.ocupacao })), 'var(--series-2)', (v) => v + '%');
-  const pre = b.pre_agendamentos;
+  renderPreAgendamentos(b.pre_agendamentos);
+}
+function renderPreAgendamentos(pre) {
   $('#b-pre').innerHTML = !pre.length ? '<div class="empty">Nenhum pré-agendamento ainda.</div>' :
     `<table><tr><th>Pedido em</th><th>Serviço</th><th>Para</th><th>Situação</th></tr>` + pre.map(r => `<tr><td>${hora(r.criado_em)}</td>
       <td>${esc(r.servico)}${r.profissional ? `<div class="sub">${esc(r.profissional)}</div>` : ''}</td><td>${r.data.split('-').reverse().slice(0, 2).join('/')} ${r.hora}</td>
@@ -825,7 +833,7 @@ async function carregarExtras() {
   const max = Math.max(1, ...etapas.map(e => e[1]));
   $('#funil').innerHTML = etapas.map(([l, v], i) => `<div class="fn"><div class="fn-l">${esc(l)}</div><div class="fn-b"><div class="bar" style="width:${Math.max(1, 100 * v / max)}%"></div></div>
       <div class="fn-v">${fmt.format(v)}${i ? ` <span class="sub">${pct(v, etapas[i - 1][1])}</span>` : ''}</div></div>`).join('')
-    + `<div class="sub" style="margin-top:8px">Serviços pré-agendados: ${fmt.format(f.servicos_pre_agendados)} · Previsão pela tabela: ${brl(f.faturamento_previsto)}
+    + `<div class="sub" style="margin-top:8px">Serviços pré-agendados: ${fmt.format(f.servicos_pre_agendados)}${f.faturamento_previsto != null ? ` · Previsão pela tabela: ${brl(f.faturamento_previsto)}` : ''}
        · Conversas transferidas: ${fmt.format(f.transferidas)} · Canceladas: ${fmt.format(f.canceladas)}</div>`;
 }
 
@@ -1082,7 +1090,7 @@ function renderAgenda() {
     + ` · sincronizado com o Belasis às ${hora(d.sincronizado_em).split(' ').pop()} · atualiza sozinho a cada minuto`;
   $('#ag-chips').innerHTML = [
     [grupos.size, 'agendamentos'], [conta('confirmed'), 'confirmados'], [conta('unconfirmed'), 'não confirmados'],
-    [conta('disconfirm'), 'cancelados ou faltas'], [ia, 'vieram de pré-agendamento'], [brl(fat), 'valor de tabela'],
+    [conta('disconfirm'), 'cancelados ou faltas'], [ia, 'vieram de pré-agendamento'], ...(acesso.financeiro ? [[brl(fat), 'valor de tabela']] : []),
   ].map(([v, l]) => `<div class="chip"><b>${typeof v === 'number' ? fmt.format(v) : v}</b><span>${l}</span></div>`).join('');
   if (!itens.length) { $('#ag-view').innerHTML = '<div class="card empty">Nenhum agendamento com esses filtros.</div>'; return; }
   ag.vis === 'grade' ? renderGrade(d) : renderLista(itens);
@@ -1130,12 +1138,12 @@ function renderLista(itens) {
   let ultimoDia = '', rows = '';
   itens.forEach(i => {
     if (i.data !== ultimoDia) { ultimoDia = i.data; const dt = new Date(i.data + 'T12:00:00');
-      rows += `<tr><td colspan="6" style="background:var(--bg);font-weight:600">${DIA_SEM[dt.getDay()]}, ${ddmm(i.data)}</td></tr>`; }
+      rows += `<tr><td colspan="${acesso.financeiro ? 6 : 5}" style="background:var(--bg);font-weight:600">${DIA_SEM[dt.getDay()]}, ${ddmm(i.data)}</td></tr>`; }
     rows += `<tr><td>${esc(i.inicio)}–${esc(i.fim)}</td><td>${esc(i.cliente)}${i.ia ? ' <span class="pill">WhatsApp IA</span>' : ''}</td>
       <td>${esc(i.servico)}${i.categoria ? `<div class="sub">${esc(i.categoria)}</div>` : ''}</td><td>${esc(i.profissional)}</td>
-      <td>${statusTag(ST_TAG[i.status] || 'warning', ST[i.status] || i.status)}</td><td class="num">${i.preco ? brl(i.preco) : '—'}</td></tr>`;
+      <td>${statusTag(ST_TAG[i.status] || 'warning', ST[i.status] || i.status)}</td>${acesso.financeiro ? `<td class="num">${i.preco ? brl(i.preco) : '—'}</td>` : ''}</tr>`;
   });
-  $('#ag-view').innerHTML = `<div class="card tablewrap"><table><tr><th>Horário</th><th>Cliente</th><th>Serviço</th><th>Profissional</th><th>Situação</th><th style="text-align:right">Tabela</th></tr>${rows}</table></div>`;
+  $('#ag-view').innerHTML = `<div class="card tablewrap"><table><tr><th>Horário</th><th>Cliente</th><th>Serviço</th><th>Profissional</th><th>Situação</th>${acesso.financeiro ? '<th style="text-align:right">Tabela</th>' : ''}</tr>${rows}</table></div>`;
 }
 $('#ag-prev').addEventListener('click', () => { ag.dia = addDias(ag.dia, -1); $('#ag-dia').value = ag.dia; carregarAgenda(); });
 $('#ag-next').addEventListener('click', () => { ag.dia = addDias(ag.dia, 1); $('#ag-dia').value = ag.dia; carregarAgenda(); });
@@ -1156,7 +1164,7 @@ async function carregarRanking() {
   if (!DEMO && (!sb || $('#app').hidden)) return;
   if (DEMO) { rk.dados = window.CBK_DEMO_RANKING || null; if (rk.dados) renderRanking(); return; }
   const { data, error } = await sb.rpc('dashboard_ranking', { p_ini: rk.ini, p_fim: rk.fim });
-  if (error) { $('#rk-kpis').innerHTML = `<div class="card">Erro ao carregar: ${esc(error.message)}</div>`; return; }
+  if (error) { $('#rk-kpis').innerHTML = `<div class="card">${error.message.includes('acesso_restrito') ? 'Os números do salão ficam visíveis só para a administração.' : 'Erro ao carregar: ' + esc(error.message)}</div>`; return; }
   rk.dados = data; renderRanking();
 }
 function tabela(el, chave, cols, rows) {
@@ -1230,6 +1238,16 @@ function render(d) {
 // ---------------------------------------------------------------- Dados
 const DEMO = new URLSearchParams(location.search).has('demo') || !window.CBK_CONFIG;
 let dias = 7, sb = null;
+const acesso = { financeiro: DEMO };
+if (!DEMO) { const btR = document.querySelector('.tabs button[data-tab="ranking"]'); if (btR) btR.hidden = true; }
+async function carregarAcesso() {
+  if (DEMO) return;
+  const { data } = await sb.rpc('painel_meu_acesso');
+  acesso.financeiro = !!(data && data.financeiro);
+  const bt = document.querySelector('.tabs button[data-tab="ranking"]');
+  if (bt) bt.hidden = !acesso.financeiro;
+  if (!acesso.financeiro && aba === 'ranking') mostrarAba('atendimento');
+}
 
 function demoData(n) {
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -1262,6 +1280,7 @@ function demoData(n) {
 async function load() {
   if (DEMO) { render(demoData(dias)); ultimoB = window.CBK_DEMO_BELASIS || null; renderBelasis(ultimoB); mostrarVisibilidade();
     if (aba === 'agenda') carregarAgenda(); else if (aba === 'ranking') carregarRanking(); return; }
+  await carregarAcesso();
   const { data, error } = await sb.rpc('dashboard_dados', { p_dias: dias });
   if (error) { $('#sub').textContent = error.message.includes('acesso_negado') ? 'Seu e-mail não tem acesso a este painel.' : 'Erro ao carregar: ' + error.message; return; }
   carregarExtras();
