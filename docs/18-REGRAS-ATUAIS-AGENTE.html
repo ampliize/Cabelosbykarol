@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Regras do agente de IA</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  :root { --ink:#2b2226; --mut:#6d6066; --rose:#b0476e; --rose-l:#fbeef3; --line:#e8dbe0; --warn:#9a5b00; --warn-l:#fff4e0; --crit:#a32b2b; --crit-l:#fdecec; --ok:#2f6b45; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; background:#fff; }
+  h1 { font-size: 22pt; margin: 0 0 4px; color: var(--rose); letter-spacing: -.3px; }
+  h2 { font-size: 13.5pt; color: var(--rose); border-bottom: 2px solid var(--rose-l); padding-bottom: 4px; margin: 22px 0 8px; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; break-after: avoid; }
+  p { margin: 4px 0 6px; }
+  ul { margin: 4px 0 8px; padding-left: 18px; }
+  li { margin: 2px 0; }
+  .sub { color: var(--mut); font-size: 9.5pt; }
+  .capa { border-left: 6px solid var(--rose); padding: 6px 0 6px 14px; margin-bottom: 14px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-size: 9.3pt; break-inside: auto; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--rose-l); font-weight: 600; }
+  tr { break-inside: avoid; }
+  .box { border-radius: 6px; padding: 8px 12px; margin: 8px 0; break-inside: avoid; }
+  .crit { background: var(--crit-l); border: 1px solid #f2c4c4; }
+  .crit b.t { color: var(--crit); }
+  .warn { background: var(--warn-l); border: 1px solid #f1d9ad; }
+  .warn b.t { color: var(--warn); }
+  .tag { display:inline-block; font-size: 8.5pt; padding: 1px 6px; border-radius: 10px; background: var(--rose-l); color: var(--rose); font-weight:600; }
+  .num { white-space: nowrap; }
+  .quebra { break-before: page; }
+</style>
+</head>
+<body>
+
+<div class="capa">
+  <h1>Regras do agente de IA</h1>
+  <div>Cabelos by Karol · WhatsApp · situação em 03/12/2026</div>
+  <div class="sub">Reúne o prompt em uso (v3.8), as regras automáticas do sistema, as configurações atuais e a base de conhecimento. Não contém dados de clientes.</div>
+</div>
+
+<h2>Pontos de atenção (decisões pendentes)</h2>
+
+<div class="box crit"><b class="t">1. A IA está desligada.</b> A configuração <i>bot_ativo</i> está em "não". Nenhuma cliente está sendo atendida pela IA até alguém religar.</div>
+
+<div class="box crit"><b class="t">2. Sobrancelha sem profissional.</b> Design com e sem henna, henna, limpeza de sobrancelha e depilação de buço estão cadastrados como exclusivos da Tamires, que foi desligada. A IA não consegue oferecer esses serviços. Defina quem faz agora.</div>
+
+<div class="box warn"><b class="t">3. Base de conhecimento × prompt (divergências).</b>
+<ul>
+  <li><b>Pedido para falar com uma pessoa:</b> a base manda a IA avisar a cliente ("vou chamar alguém da equipe"); o prompt manda transferir em silêncio.</li>
+  <li><b>Reclamação:</b> a base manda acolher em uma frase e transferir; o prompt manda transferir em silêncio.</li>
+  <li><b>Atraso:</b> a base diz que passar de 20 minutos sem contato cancela o horário. Confirmar se continua valendo.</li>
+</ul></div>
+
+<div class="box warn"><b class="t">4. Perguntas frequentes ainda sem resposta na base</b> (aparecem nas conversas reais):
+<ul>
+  <li>O salão compra cabelo humano?</li>
+  <li>Tem mega cacheado ou ondulado? De quais tamanhos?</li>
+  <li>Aluga ou empresta aplique para produção?</li>
+  <li>Faz pé e mão masculino (ex.: o marido que acompanha)?</li>
+  <li>Existe algum horário depois das 17h?</li>
+  <li>Qual o motivo da taxa de retirada de R$ 70 (para a IA explicar)?</li>
+  <li>Corrige cor feita em outro salão?</li>
+</ul></div>
+
+<div class="box warn"><b class="t">5. Outros.</b> O agente ainda não tem nome próprio (se apresenta como assistente virtual do salão). Números internos da equipe: só 3 identificados (Karol, Adley e a manicure Jessica); outros precisam ser informados.</div>
+
+<h2>1. Papel da IA</h2>
+<ul>
+  <li><b>Só pré-agenda.</b> Nunca confirma: quem confirma é a equipe. O pré-agendamento entra no Belasis como <i>não confirmado</i>.</li>
+  <li><b>Não vende alongamento nem cabelo.</b> Faz o primeiro atendimento (tira dúvida, explica técnicas, manda o texto oficial do mega uma vez e convida para a avaliação gratuita). Pedido de preço específico, compra de cabelo, fechar ou pagar entrada, foto ou mais de 200 g → transfere em silêncio.</li>
+  <li><b>Não negocia.</b> Desconto (inclusive no pix/dinheiro), preço menor, condição especial e pacote → transfere. Parcelamento pode informar: até 10x sem juros no cartão de crédito, em todos os serviços.</li>
+  <li><b>Não dá orientação de saúde</b> e não inventa preço, horário, profissional, política ou endereço.</li>
+</ul>
+
+<h2>2. Funcionamento</h2>
+<table>
+  <tr><th>Item</th><th>Regra</th></tr>
+  <tr><td>Horário</td><td>Terça a sábado, 9h às 18h. Domingo e segunda fechado.</td></tr>
+  <tr><td>Dias fechados (dezembro)</td><td>08/12 e 25/12. Os dias 01/12 e 02/12 funcionaram normalmente.</td></tr>
+  <tr><td>Fora do horário</td><td>A IA responde e pré-agenda normalmente; a equipe confirma quando o salão abrir.</td></tr>
+  <tr><td>Silêncio proativo</td><td>Entre 20h e 6h o sistema não manda mensagens por iniciativa própria.</td></tr>
+  <tr><td>Endereço</td><td>Rua Fenelon Santos, 132, Salgado Filho, Aracaju/SE (rua da Sorveteria Tchê, perto do canal). Sem estacionamento próprio.</td></tr>
+</table>
+
+<h2>3. Como a IA conversa</h2>
+<ul>
+  <li>Antes de responder, lê a agenda atual da cliente e o histórico. O que a equipe combinou vale mais que qualquer suposição.</li>
+  <li>Mensagens curtas (uma frase, no máximo duas), uma pergunta por vez, sem lista, sem travessão. Explicações em no máximo duas frases.</li>
+  <li>Cumprimenta só na primeira mensagem do dia. Usa o primeiro nome às vezes; "flor", "querida", "meu bem" raramente. Emoji raro (💖 ou 💕).</li>
+  <li><b>Educação:</b> nunca corrige erro de escrita da cliente, nunca repete a palavra errada, nunca pergunta "como se escreve".</li>
+  <li><b>Sem confirmações desnecessárias:</b> nada de "só pra confirmar". Se a cliente já deu serviço, dia e hora, segue direto. Um "sim" vale só para a última pergunta feita.</li>
+  <li>Profissionais homens no masculino: o Moisés, o Adley, o Allef.</li>
+  <li>Foto ou vídeo: não comenta nem pergunta o que fazer (o sistema já transfere).</li>
+  <li>Palavras proibidas: "registrado", "sistema", "verificar disponibilidade", "erro", "falha", "instabilidade", "processando". Nunca mostra raciocínio, nome de ferramenta ou JSON.</li>
+  <li>Se perguntarem se é IA: diz com leveza que é a assistente virtual do salão.</li>
+  <li><b>Encerramento:</b> responde curtinho uma vez e encerra. Se a cliente mandar outro "ok", figurinha ou emoji depois, não responde.</li>
+  <li>Quando a equipe estava conversando e a IA reassume: responde só ao que a cliente disse para a equipe, sem puxar assunto novo nem reconfirmar o combinado.</li>
+</ul>
+
+<h2>4. Agendamento</h2>
+<ul>
+  <li>Ordem: serviço → dia → horário → profissional → pré-agendar. Só oferece horários que a consulta da agenda devolveu como livres.</li>
+  <li>Datas relativas ("sábado", "semana que vem") contadas a partir de hoje; nunca data passada.</li>
+  <li><b>Profissional:</b> se a cliente escolheu, usa essa. Se não, o sistema decide: se só uma está livre, oferece essa; se várias, pergunta uma vez "tem preferência?" sem citar nomes; sem preferência, usa a profissional da vez. Nunca troca de profissional sem a cliente aceitar.</li>
+  <li><b>Comanda única (regra absoluta):</b> vários serviços no mesmo dia são pré-agendados todos de uma vez, em sequência, e vão para o Belasis numa só comanda.</li>
+  <li><b>Serviço extra:</b> oferece no máximo uma vez por conversa e nunca depois de "só isso" ou de uma recusa.</li>
+  <li><b>"O mesmo da última vez":</b> usa as últimas visitas da cliente (serviço e profissional). Se a profissional não atende mais, avisa com leveza e oferece outra.</li>
+  <li>Cliente sem cadastro: pede nome completo e data de nascimento numa mensagem só.</li>
+  <li>Nunca cria agendamento por cima de um que a cliente já tem no mesmo dia; mensagem repetida não gera novo agendamento.</li>
+  <li><b>Pré-requisitos:</b> alongamento novo exige avaliação gratuita (20 a 30 min); luzes e descoloração exigem teste de mecha gratuito (40 min, de preferência 2 dias antes). Selagem e coloração não exigem teste. Manutenção não exige avaliação.</li>
+  <li><b>Avaliação:</b> com a Karol; quando ela não está, com a Emilly. Pode ser agendada mesmo com a agenda cheia, exceto com o salão fechado.</li>
+  <li>Alongamento, luzes, descoloração e coloração fora da cor natural dependem de avaliação: não fecha valor. Nas luzes pode dizer o valor de tabela como "a partir de", avisando que tratamentos pré e pós são à parte.</li>
+</ul>
+
+<h2>5. Remarcar e cancelar</h2>
+<ul>
+  <li><b>Remarcar:</b> identifica o horário na agenda, pergunta só o novo dia/hora, mantém a profissional, consulta a agenda e remarca; o antigo é desmarcado sozinho.</li>
+  <li><b>Cancelar:</b> pergunta "quer mesmo desmarcar o de quinta às 15h?" e só cancela depois de um "sim" explícito. Depois pergunta se quer remarcar.</li>
+  <li>"Não vou conseguir ir" sem pedir cancelamento: acolhe e pergunta se quer remarcar.</li>
+  <li>Comanda com vários serviços, ou cancelar só um de vários no mesmo dia → transfere (agenda).</li>
+</ul>
+
+<h2>6. Respostas aos lembretes do Belasis</h2>
+<ul>
+  <li>Confirmou presença → agradece curto e registra.</li>
+  <li>Atraso → tolerância de 15 min (todos os serviços, exceto avaliação) e registra.</li>
+  <li>Não vai → acolhe, registra e pergunta se quer remarcar (não cancela; a equipe libera o horário).</li>
+  <li>Quer outro horário → registra e segue o fluxo de remarcar.</li>
+</ul>
+
+<h2 class="quebra">7. Transferências para a equipe</h2>
+<p>A IA transfere <b>em silêncio</b> (não avisa a cliente). <b>A conversa só volta para a IA quando a equipe clicar em "Devolver ao agente" no CRM.</b></p>
+<table>
+  <tr><th>Situação</th><th>Motivo</th></tr>
+  <tr><td>Desconto, preço menor, condição especial, pacote</td><td>negociação</td></tr>
+  <tr><td>Pede pessoa, pede a Karol, não quer IA</td><td>pedido da cliente / opt-out</td></tr>
+  <tr><td>Reclamação ou insatisfação</td><td>reclamação</td></tr>
+  <tr><td>Foto ou vídeo (qualquer tipo)</td><td>orçamento visual</td></tr>
+  <tr><td>Comprovante, PDF, documento, pix, pagamento, entrada, nota fiscal; preço específico ou compra de cabelo; mais de 200 g</td><td>fora do escopo</td></tr>
+  <tr><td>Remarcar/cancelar parte de comanda, lista de espera, encaixe fora da agenda, mudar algo que a equipe marcou</td><td>agenda</td></tr>
+  <tr><td>Áudio sem transcrição, dúvida sem resposta na base, ferramenta falhou duas vezes, risco de agendar ou cancelar errado</td><td>incerteza</td></tr>
+</table>
+
+<h3>Quem recebe cada aviso</h3>
+<table>
+  <tr><th>Assunto</th><th>Recebe</th></tr>
+  <tr><td>Agenda (remarcação de comanda, lista de espera, cancelamento da cliente, resposta a lembrete, pré-agendamento que falhou, cliente esperando resposta)</td><td>Vitória (com o salão aberto) + Emilly</td></tr>
+  <tr><td>Todo o resto, incluindo pré-agendamento novo</td><td>Emilly</td></tr>
+  <tr><td>Todos os avisos</td><td>Cópia para o monitoramento da Ampliize</td></tr>
+</table>
+
+<h2>8. Regras automáticas do sistema</h2>
+<p class="sub">Estas regras funcionam no banco de dados, antes ou depois da IA. Valem mesmo que a IA erre.</p>
+<table>
+  <tr><th>Regra</th><th>Como funciona</th></tr>
+  <tr><td>Foto ou vídeo</td><td>Qualquer foto ou vídeo da cliente abre transferência e avisa a equipe; a IA não responde.</td></tr>
+  <tr><td>Documento e pagamento</td><td>Documento, ou texto falando de pix/comprovante/sinal/entrada/transferência, vai para a equipe. Se a equipe mandou chave pix ou pediu sinal nas últimas 6 h, a resposta seguinte da cliente (texto, foto ou documento) também vai.</td></tr>
+  <tr><td>Equipe atendendo</td><td>Quando alguém da equipe escreve, a IA fica <b>2 horas</b> fora da conversa (ou até "Devolver ao agente").</td></tr>
+  <tr><td>Resposta atravessada</td><td>Se a equipe escrever enquanto a IA ainda gera a resposta, a resposta é descartada.</td></tr>
+  <tr><td>Cliente esperando</td><td>Equipe atendendo e cliente sem resposta há <b>10 min</b> com o salão aberto → aviso no WhatsApp da equipe (uma vez por mensagem pendente; ignora "ok/obrigada").</td></tr>
+  <tr><td>Transferência</td><td>Só volta para a IA pelo botão "Devolver ao agente".</td></tr>
+  <tr><td>Números internos e da equipe</td><td>Mensagens de quem trabalha no salão ficam no CRM, mas a IA não responde.</td></tr>
+  <tr><td>Resposta repetida</td><td>Não envia resposta quase igual à última da IA nos últimos 30 min.</td></tr>
+  <tr><td>Só encerramento</td><td>"Ok", "obrigada", figurinha depois de encerrado: a IA não responde.</td></tr>
+  <tr><td>Mensagens picotadas</td><td>Espera 12 segundos para juntar mensagens seguidas antes de responder.</td></tr>
+  <tr><td>Comanda única</td><td>Espera 8 min após o último serviço pré-agendado (e 5 min de silêncio da cliente, máximo 15 min) e lança tudo numa comanda. Serviço acrescentado depois que a comanda foi lançada não cria outra: a equipe recebe aviso para incluir na mesma.</td></tr>
+  <tr><td>Profissional desligada</td><td>Lista de desligadas (hoje: Tamires) fica inativa no CRM e na IA mesmo se o Belasis ainda mostrar ativa.</td></tr>
+  <tr><td>Apelidos</td><td>A IA entende Carol → Karol, Ely → Eli, Larissa/Lary → Lari, Adler/Adlai → Adley.</td></tr>
+  <tr><td>Avaliação</td><td>Karol; se ela não estiver livre, Emilly. Pode encaixar mesmo com agenda cheia (não com salão fechado).</td></tr>
+  <tr><td>Manutenção de alongamento</td><td>Quando a cliente não tem preferência, a Karol é a prioritária.</td></tr>
+  <tr><td>Dias fechados</td><td>08/12 e 25/12 aparecem fechados para agendamento.</td></tr>
+</table>
+
+<h2>9. Belasis</h2>
+<ul>
+  <li><b>O que a IA pode escrever no Belasis:</b> criar cliente, criar agendamento (sempre como não confirmado) e cancelar agendamento. Nunca apaga nada.</li>
+  <li><b>Leitura:</b> agenda a cada 2 e 10 min; catálogo e profissionais a cada 15 min; clientes de hora em hora; horários livres a cada 30 min; leitura completa todo dia à meia-noite (contratações, desligamentos, serviços, preços, serviços por profissional).</li>
+  <li>Limite de 20 chamadas por minuto à API do Belasis.</li>
+</ul>
+
+<h3>Serviços com profissional exclusiva</h3>
+<table>
+  <tr><th>Profissional</th><th>Serviços</th></tr>
+  <tr><td>Karol</td><td>Alongamento capilar, avaliações, corte (feminino, franja, bordado, com escova), luzes (mechas, capa, inversas), morena iluminada, teste de mecha, personalizações de alongamento, maquiagem + cílios, produção completa, tricoscopia.</td></tr>
+  <tr><td>Vitória (manicure)</td><td>Alongamento de unha, manutenção de alongamento de unha, unha avulsa em gel, retirada de gel.</td></tr>
+  <tr><td>Ateliê</td><td>Confecções (Biolink, Invisible, Micro cápsula, Nano Inject, Nanoponto, Tic Tac, peruquinha), recolocar presilha Tic Tac.</td></tr>
+  <tr><td><b>Tamires (desligada)</b></td><td><b>Sobrancelha (design com e sem henna, henna, limpeza) e depilação de buço: sem profissional hoje.</b></td></tr>
+</table>
+
+<h2 class="quebra">10. Base de conhecimento (resumo do que a IA responde)</h2>
+
+<h3>Preços e serviços</h3>
+<table>
+  <tr><th>Assunto</th><th>Resposta</th></tr>
+  <tr><td>Mega hair (primeira pergunta)</td><td>Texto oficial: avaliação gratuita, cabelo 100% humano, técnicas exclusivas com pontos impermeáveis, peças a partir de R$ 2.500, até 10x sem juros. Enviado uma vez.</td></tr>
+  <tr><td>Técnicas de alongamento</td><td>Invisible Bio Adesivo e Nano Inject (manutenção 30–60 dias, ~1h30); Biolink (60–90 dias, ~1h30); Nanoponto e Micro cápsula (60–90 dias, ~4h); Tic Tac.</td></tr>
+  <tr><td>Cabelo</td><td>100% humano, brasileiro do Sul ou regional, a partir de 40 cm, cor personalizada; gramas definidas só na avaliação. Prazo: 2 dias para preparar depois de fechado.</td></tr>
+  <tr><td>Manutenção</td><td>Bio adesivo R$ 370 até 200 g (retirada, higienização, escova do alongamento, lavagem e escova do cabelo). Micro cápsula R$ 470 até 200 g com confecção.</td></tr>
+  <tr><td>Confecção por grama</td><td>Nano Inject R$ 5; Biolink R$ 4; Tic Tac R$ 4; Nanoponto R$ 3. Fazem manutenção de outro salão se for técnica da casa.</td></tr>
+  <tr><td>Retirada</td><td>Sem reaplicar: R$ 120 (Nano Inject, Invisible, Biolink) ou R$ 200 (Nanoponto, Micro cápsula). Retirar num dia e aplicar em outro: R$ 70 + manutenção no dia da aplicação.</td></tr>
+  <tr><td>Durabilidade e garantia</td><td>1 a 2 anos. Fita que cair até 45 dias após a manutenção: recolocação. Depois: manutenção ou R$ 5 por cm de fita.</td></tr>
+  <tr><td>Selagem</td><td>4D Smith raiz R$ 280 / raiz às pontas R$ 330; London R$ 300 / R$ 350; Formol R$ 250 / R$ 300; Liso Perfeito R$ 340. Botox = selagem orgânica (London ou Smith).</td></tr>
+  <tr><td>Luzes</td><td>Valor de tabela "a partir de", só das luzes; tratamentos pré e pós à parte; teste de mecha obrigatório.</td></tr>
+  <tr><td>Terapia capilar</td><td>Com a Patrícia, após avaliação. Fotobiomodulação R$ 250/sessão (4), blend de óleos + eletroterapia R$ 250 (2), microagulhamento R$ 350 (4).</td></tr>
+  <tr><td>Unhas</td><td>Manicure R$ 35, pedicure R$ 35, esmaltação em gel R$ 90, alongamento R$ 180. Manutenção a cada ~25 dias: R$ 110 até 25 dias; R$ 130 depois ou se feito por outra profissional.</td></tr>
+  <tr><td>Produção</td><td>Penteado, maquiagem e produção para festa; sem estrutura para dia de noiva; sem atendimento a domicílio.</td></tr>
+  <tr><td>Produtos</td><td>Vende produtos para cabelo e perfume; informa se souber produto e valor, senão transfere.</td></tr>
+  <tr><td>Cuidados com o alongamento</td><td>Envia o guia: canva.link/qzyhkcc5mn4lzdy</td></tr>
+</table>
+
+<h3>Políticas</h3>
+<table>
+  <tr><th>Assunto</th><th>Resposta</th></tr>
+  <tr><td>Pagamento</td><td>PIX, dinheiro, cartão; até 10x sem juros no crédito. Paga no dia, no salão. Única exceção: alongamento tem entrada de 30% do valor do cabelo ao fechar (a IA não trata; transfere).</td></tr>
+  <tr><td>Cancelar / remarcar</td><td>Quando precisar, sem antecedência mínima. Falta sem aviso: sem cobrança.</td></tr>
+  <tr><td>Atraso</td><td>Tolerância de 15 min para todos os serviços (exceto avaliação). Base: passando de 20 min sem contato, o horário é cancelado <span class="tag">confirmar</span></td></tr>
+  <tr><td>Público</td><td>Só mulheres. Crianças sem idade mínima, com responsável. Acompanhante e pet (não agressivo) podem.</td></tr>
+  <tr><td>Gestantes</td><td>Química só com liberação médica.</td></tr>
+  <tr><td>Lista de espera</td><td>Existe; a IA oferece e transfere para a recepção.</td></tr>
+  <tr><td>Vale-presente</td><td>Não há. Pacote é negociação (transfere).</td></tr>
+  <tr><td>Instagram</td><td>@cabelosbykarolfonseca. Instagram de profissional: transfere.</td></tr>
+  <tr><td>Código 201289</td><td>Cliente veio pelo link do Instagram; atender normalmente sem comentar.</td></tr>
+  <tr><td>Fotos de antes e depois, nota fiscal, currículo, parcerias</td><td>Transfere sem responder.</td></tr>
+  <tr><td>Objeções</td><td>"Caro": acolhe, explica tabela/avaliação, oferece opção mais simples, nunca desconto. "Vou pensar": sem pressão. "Sem tempo": sábado ou primeiro/último horário. "Medo de química": teste de mecha/avaliação gratuitos.</td></tr>
+</table>
+
+<h2>11. Configurações atuais</h2>
+<table>
+  <tr><th>Configuração</th><th>Valor</th></tr>
+  <tr><td>IA ligada</td><td><b>Não</b> (desligada)</td></tr>
+  <tr><td>Modo piloto</td><td>Não</td></tr>
+  <tr><td>Pausa da IA quando a equipe escreve</td><td class="num">120 min</td></tr>
+  <tr><td>Aviso de cliente esperando</td><td class="num">10 min</td></tr>
+  <tr><td>Espera para montar a comanda</td><td class="num">8 min</td></tr>
+  <tr><td>Janela para juntar mensagens</td><td class="num">12 s</td></tr>
+  <tr><td>Opções de horário oferecidas</td><td>no máximo 3</td></tr>
+  <tr><td>Dias consultados na agenda</td><td>14</td></tr>
+  <tr><td>Silêncio proativo</td><td>20h às 6h</td></tr>
+  <tr><td>Status no Belasis</td><td>não confirmado</td></tr>
+  <tr><td>Profissionais desligadas</td><td>Tamires</td></tr>
+  <tr><td>Retenção de mensagens</td><td>180 dias</td></tr>
+</table>
+
+<p class="sub" style="margin-top:18px">Fonte: prompt v3.8 publicado no n8n, banco de dados do agente e base de conhecimento ativa em 03/12/2026.</p>
+</body>
+</html>
