@@ -277,6 +277,11 @@ h1 { font-size: 36px; font-weight: 600; letter-spacing: 0; line-height: 1.1; }
 .cvitem:hover { background: var(--surface-2); }
 .cvitem[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .cvitem b { font-weight: 600; }
+.cvitem.naolida b { font-weight: 800; }
+.cvitem.naolida .clip { color: var(--text); font-weight: 600; }
+.cvitem.naolida .cvhora { color: #1f9d55; font-weight: 700; }
+.badge-nl { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 999px; background: #25d366; color: #fff; font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .toolbar input, .toolbar select, .cfg input, .cfg select, #cfg-gerentes, #cv-busca { border-radius: 10px; border-color: var(--line); padding: 7px 10px; background: var(--surface-1); }
 th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
 .chip { border-radius: 16px; box-shadow: var(--shadow); }
@@ -439,7 +444,7 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
   <div id="tab-conversas" hidden>
     <div class="toolbar">
       <div class="seg" role="group" aria-label="Filtro de conversas">
-        <button data-cv="todas" aria-pressed="true">Todas</button><button data-cv="equipe" aria-pressed="false">Com a equipe</button><button data-cv="aguardando" aria-pressed="false">Aguardando equipe</button>
+        <button data-cv="todas" aria-pressed="true">Todas</button><button data-cv="nao_lidas" aria-pressed="false">Não lidas</button><button data-cv="equipe" aria-pressed="false">Com a equipe</button><button data-cv="aguardando" aria-pressed="false">Aguardando equipe</button>
       </div>
       <label>Buscar <input id="cv-busca" type="search" placeholder="nome ou telefone"></label>
     </div>
@@ -833,19 +838,39 @@ const tagStatus = (c) => c.bot_desativado ? statusTag('critical', 'Sem agente (n
   : (c.handoff || (c.handoffs || []).some(h => !h.resolvido_em)) ? statusTag('warning', 'Equipe atendendo · transferida')
   : statusTag('warning', 'Equipe atendendo' + (c.pausado_ate ? ` · agente volta em ${minutosAte(c.pausado_ate)} min` : ''));
 async function carregarConversas() {
+  atualizarTituloNaoLidas();
   if (DEMO) { $('#cv-lista').innerHTML = '<div class="empty">Indisponível no modo demonstração.</div>'; return; }
   const { data, error } = await sb.rpc('painel_conversas', { p_filtro: cv.filtro, p_busca: cv.busca || null });
   if (error) { $('#cv-lista').innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
   const lista = data || [];
-  const sigLista = JSON.stringify([cv.sel, lista.map(c => [c.id, c.ultima_msg_em, c.ultimo_texto, c.status, c.pausado_ate, c.pre_agendamentos])]);
+  const sigLista = JSON.stringify([cv.sel, lista.map(c => [c.id, c.ultima_msg_em, c.ultimo_texto, c.status, c.pausado_ate, c.pre_agendamentos, c.nao_lidas])]);
   if (cv.sigLista === sigLista) { if (cv.sel) abrirConversa(cv.sel, true); return; }
   cv.sigLista = sigLista;
-  $('#cv-lista').innerHTML = !lista.length ? '<div class="empty">Nenhuma conversa.</div>' : lista.map(c => `<button class="cvitem" data-id="${esc(c.id)}" aria-current="${c.id === cv.sel}">
-      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.nome)}</b><span class="sub">${hora(c.ultima_msg_em)}</span></div>
-      <div class="sub clip">${c.ultimo_autor ? esc(AUTOR[c.ultimo_autor] || c.ultimo_autor) + ': ' : ''}${esc(c.ultimo_texto || '')}</div>
+  $('#cv-lista').innerHTML = !lista.length ? '<div class="empty">Nenhuma conversa.</div>' : lista.map(c => `<button class="cvitem${c.nao_lidas ? ' naolida' : ''}" data-id="${esc(c.id)}" aria-current="${c.id === cv.sel}"${c.nao_lidas ? ` aria-label="${esc(c.nome)}, ${c.nao_lidas} mensage${c.nao_lidas > 1 ? 'ns' : 'm'} não lida${c.nao_lidas > 1 ? 's' : ''}"` : ''}>
+      <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(c.nome)}</b><span class="sub cvhora">${hora(c.ultima_msg_em)}</span></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><div class="sub clip" style="min-width:0">${c.ultimo_autor ? esc(AUTOR[c.ultimo_autor] || c.ultimo_autor) + ': ' : ''}${esc(c.ultimo_texto || '')}</div>${c.nao_lidas ? `<span class="badge-nl">${c.nao_lidas}</span>` : ''}</div>
       <div style="margin-top:4px">${tagStatus(c)}${c.pre_agendamentos ? ` <span class="pre-tag">✦ ${c.pre_agendamentos} pré-agendado${c.pre_agendamentos > 1 ? 's' : ''}</span>` : ''}</div></button>`).join('');
   document.querySelectorAll('.cvitem').forEach(b => b.addEventListener('click', () => abrirConversa(b.dataset.id)));
   if (cv.sel) abrirConversa(cv.sel, true);
+}
+const naoLidasMarcadas = {};
+async function marcarLida(id) {
+  if (DEMO) return;
+  const agora = Date.now();
+  if (naoLidasMarcadas[id] && agora - naoLidasMarcadas[id] < 4000) return;
+  naoLidasMarcadas[id] = agora;
+  const item = document.querySelector(`.cvitem[data-id="${CSS.escape(id)}"]`);
+  if (item && item.classList.contains('naolida')) {
+    item.classList.remove('naolida'); item.querySelector('.badge-nl')?.remove(); item.removeAttribute('aria-label');
+  }
+  await sb.rpc('painel_marcar_lida', { p_id: id });
+  atualizarTituloNaoLidas();
+}
+async function atualizarTituloNaoLidas() {
+  if (DEMO) return;
+  const { data } = await sb.rpc('painel_total_nao_lidas');
+  const n = Number(data) || 0;
+  document.title = (n ? `(${n}) ` : '') + 'Painel Cabelos by Karol';
 }
 async function abrirConversa(id, silencioso) {
   cv.sel = id;
@@ -855,6 +880,7 @@ async function abrirConversa(id, silencioso) {
   const { data: c, error } = await sb.rpc('painel_conversa', { p_id: id });
   if (error || !c) { if (!silencioso) $('#cv-det').innerHTML = `<div class="empty">Não consegui abrir. ${esc(error?.message || '')}</div>`; return; }
   if (cv.sel !== id) return;
+  if (!document.hidden && (!silencioso || document.querySelector(`.cvitem.naolida[data-id="${CSS.escape(id)}"]`))) marcarLida(id);
   // atualização em tempo real: só redesenha quando algo mudou (não atrapalha quem está digitando)
   const ult = c.mensagens[c.mensagens.length - 1];
   const assinatura = [id, c.mensagens.length, ult?.em, ult?.texto, c.status, c.pausado_ate, c.bot_desativado, c.handoffs.length, c.pre_agendamentos.length].join('|');
@@ -868,11 +894,11 @@ async function abrirConversa(id, silencioso) {
       <div class="controls">${c.status === 'bot' && !c.bot_desativado ? '<button class="btn" id="cv-assumir">Assumir conversa</button>' : '<button class="btn" id="cv-devolver">Devolver ao agente</button>'}</div></div>
     <div class="desc" style="margin-top:6px">${c.handoffs.some(h => !h.resolvido_em)
       ? 'Conversa transferida pelo agente: ela fica com a equipe e o agente só volta quando alguém clicar em <b>Devolver ao agente</b>.'
-      : 'Quando a equipe responde pelo WhatsApp do salão, o agente pausa sozinho e só volta depois de 5 min sem resposta da equipe.'}</div>
+      : 'Quando a equipe responde pelo WhatsApp do salão, o agente pausa sozinho e só volta depois de 2 horas (ou quando alguém clicar em <b>Devolver ao agente</b>).'}</div>
     ${c.handoffs.filter(h => !h.resolvido_em).map(h => `<div class="banner">Transferida: <b>${esc(MOTIVOS[h.motivo] || h.motivo)}</b>${h.resumo ? ' · ' + esc(h.resumo) : ''}</div>`).join('')}
     <div class="chat" id="cv-chat">${c.mensagens.map(m => `<div class="bal ${m.autor === 'cliente' ? 'in' : m.autor === 'sistema' ? 'sistema' : 'out ' + esc(m.autor)}">${esc(m.texto || '[' + m.tipo + ']')}<small>${esc(AUTOR[m.autor] || m.autor)} · ${hora(m.em)}</small></div>`).join('') || '<div class="empty">Sem mensagens.</div>'}</div>
     <form class="composer" id="cv-form"><textarea id="cv-texto" rows="2" maxlength="4000" placeholder="Escreva para a cliente… (Enter envia, Shift+Enter pula linha)" aria-label="Mensagem para a cliente"></textarea><button class="btn btn-primary" type="submit">Enviar</button></form>
-    <div class="sub" id="cv-env-msg">Sai pelo WhatsApp do salão. O agente pausa nesta conversa e volta depois de 5 min sem resposta da equipe.</div>
+    <div class="sub" id="cv-env-msg">Sai pelo WhatsApp do salão. O agente pausa nesta conversa por 2 horas.</div>
     ${c.pre_agendamentos.length ? `<details><summary>Pré-agendamentos da assistente (${c.pre_agendamentos.length}) · a equipe confirma</summary><table class="stack"><tr><th>Serviço</th><th>Quando</th><th>Situação</th></tr>${c.pre_agendamentos.map(p => `<tr><td>${esc(p.servico)}<div class="sub">${esc(p.profissional || '')}</div></td><td>${ddmm(p.data)} ${esc(p.hora)}</td><td>${esc(p.escrita || p.estado)}</td></tr>`).join('')}</table></details>` : ''}`;
   const chat = $('#cv-chat'); if (noFim || !silencioso) chat.scrollTop = chat.scrollHeight;
   cv.rascunhoDe = id; if (rascunho) $('#cv-texto').value = rascunho;
@@ -1255,6 +1281,7 @@ $('#refresh').addEventListener('click', load);
 setInterval(() => { if (!document.hidden && !$('#app').hidden) load(); }, 30000);
 // conversas quase em tempo real: lista e conversa aberta a cada 5 s enquanto a aba estiver visível
 setInterval(() => { if (!DEMO && !document.hidden && !$('#app').hidden && aba === 'conversas') carregarConversas(); }, 5000);
+setInterval(() => { if (!DEMO && !$('#app').hidden && aba !== 'conversas') atualizarTituloNaoLidas(); }, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#app').hidden) load(); });
 
 async function start() {
