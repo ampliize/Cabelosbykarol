@@ -361,6 +361,15 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
 .midia-baixar { border: 1px solid var(--line); background: var(--surface-1); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 11.5px; cursor: pointer; color: var(--text-primary); }
 .midia-baixar:hover { border-color: var(--accent); }
 .midia-sem { font-size: 12px; color: var(--text-muted); font-style: italic; }
+.eq-resumo { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.eq-grupo { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 8px; background: var(--surface-1); }
+.eq-grupo > summary { cursor: pointer; padding: 9px 12px; list-style-position: inside; }
+.eq-esp { color: #fff; background: #d32f2f; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; margin-left: 4px; }
+.eq-item { display: block; width: 100%; text-align: left; border: 0; border-top: 1px solid var(--grid); background: none; padding: 8px 12px; font: inherit; color: inherit; cursor: pointer; }
+.eq-item:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.eq-item.esperando { background: #fdf0f0; }
+.eq-l1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.eq-tempo { color: #c62828; font-weight: 700; font-size: 12px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -455,7 +464,7 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
   <section class="grid half">
     <div class="card">
       <h2>Agora com a equipe</h2>
-      <div class="desc">Conversas com a equipe. Transferidas pela assistente só voltam quando alguém clicar em "Devolver ao agente".</div>
+      <div class="desc">Agrupadas pelo motivo. Quem está esperando resposta fica no topo; clique para abrir a conversa. Transferidas pela IA só voltam quando alguém clicar em "Devolver ao agente".</div>
       <div class="tablewrap" id="table-agora"></div>
     </div>
     <div class="card">
@@ -745,12 +754,33 @@ function renderCalor(rows) {
 }
 
 // ---------------------------------------------------------------- Tabelas
-function renderAgora(rows) {
-  if (!rows.length) { $('#table-agora').innerHTML = '<div class="empty">Nenhuma conversa com a equipe agora. O agente está atendendo todas.</div>'; return; }
-  $('#table-agora').innerHTML = `<table><tr><th>Cliente</th><th>Situação</th><th>Motivo</th><th class="num">Agente volta em</th></tr>` +
-    rows.map(r => { const mins = minutosAte(r.pausado_ate);
-      return `<tr><td>${esc(r.nome || r.telefone)}<div class="sub">${esc(r.telefone)}</div></td><td>${esc(STATUS[r.status] || r.status)}</td>
-      <td>${esc(MOTIVOS[r.motivo] || r.motivo || '—')}</td><td class="num">${mins == null ? statusTag('serious', 'só com /bot') : mins + ' min'}</td></tr>`; }).join('') + '</table>';
+const GRUPOS_EQUIPE = [
+  ['reclamacao', 'Reclamação'], ['orcamento_visual', 'Foto ou vídeo (orçamento)'], ['fora_escopo', 'Pagamento, documento ou fora do escopo'],
+  ['pedido_cliente', 'Pediu para falar com a equipe'], ['incerteza', 'Dúvida da IA ou pedido de indicação'], ['opt_out', 'Não quer atendimento da IA'],
+  ['erro_sistema', 'Erro do sistema'], ['', 'Equipe assumiu a conversa']];
+const haQuanto = (iso) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `há ${Math.floor(m / 1440)} dia${m >= 2880 ? 's' : ''}`; };
+async function renderAgora(rowsDemo) {
+  let rows = rowsDemo || [];
+  if (!DEMO) { const { data, error } = await sb.rpc('painel_com_equipe'); if (!error && data) rows = data; }
+  const el = $('#table-agora');
+  if (!rows.length) { el.innerHTML = '<div class="empty">Nenhuma conversa com a equipe agora. O agente está atendendo todas.</div>'; return; }
+  const esperando = rows.filter(r => r.esperando).length;
+  const abertos = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.grupo));
+  const primeiraVez = !el.querySelector('details');
+  el.innerHTML = `<div class="eq-resumo">${esperando ? statusTag('critical', `${esperando} cliente${esperando > 1 ? 's' : ''} esperando resposta`) : statusTag('good', 'Ninguém esperando resposta')} <span class="sub">${rows.length} conversa${rows.length > 1 ? 's' : ''} com a equipe</span></div>` +
+    GRUPOS_EQUIPE.map(([k, rot]) => {
+      const g = rows.filter(r => (r.motivo || '') === k || (k === '' && r.motivo && !GRUPOS_EQUIPE.some(x => x[0] === r.motivo)));
+      if (!g.length) return '';
+      const esp = g.filter(r => r.esperando).length;
+      const aberto = primeiraVez ? esp > 0 : abertos.has(k);
+      return `<details class="eq-grupo" data-grupo="${esc(k)}"${aberto ? ' open' : ''}><summary><b>${esc(rot)}</b> <span class="sub">${g.length}</span>${esp ? ` <span class="eq-esp">${esp} esperando</span>` : ''}</summary>` +
+        g.map(r => `<button type="button" class="eq-item${r.esperando ? ' esperando' : ''}" data-id="${esc(r.id)}">
+          <div class="eq-l1"><span><b>${esc(r.nome)}</b> <span class="cvfone">${esc(foneBR(r.telefone))}</span></span>
+            ${r.esperando ? `<span class="eq-tempo">esperando ${haQuanto(r.esperando_desde || r.ultima_em)}</span>` : `<span class="sub">${r.ultima_autor === 'cliente' ? 'encerrada pela cliente' : 'respondida'} ${r.ultima_em ? haQuanto(r.ultima_em) : ''}</span>`}</div>
+          <div class="sub clip">${esc(r.resumo || ((AUTOR[r.ultima_autor] || '') + ': ' + (r.ultimo_texto || '')))}</div></button>`).join('') + '</details>';
+    }).join('');
+  el.querySelectorAll('.eq-item').forEach(b => b.addEventListener('click', () => { mostrarAba('conversas'); abrirConversa(b.dataset.id); }));
 }
 function renderEnc(rows) {
   if (!rows.length) { $('#table-enc').innerHTML = '<div class="empty">Nada encaminhado no período.</div>'; return; }
