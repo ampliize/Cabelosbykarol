@@ -370,6 +370,10 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
 .eq-item.esperando { background: #fdf0f0; }
 .eq-l1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .eq-tempo { color: #c62828; font-weight: 700; font-size: 12px; white-space: nowrap; }
+table.avisos th.av-p { writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-size: 11.5px; padding: 6px 4px; vertical-align: bottom; max-height: 140px; }
+table.avisos td.av-c { text-align: center; }
+table.avisos td.av-c input { width: 18px; height: 18px; accent-color: #1e9e4a; cursor: pointer; }
+table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: color-mix(in srgb, var(--accent) 6%, transparent); }
 </style>
 </head>
 <body>
@@ -509,13 +513,19 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
       <form class="toolbar" id="f-senha"><input id="nova-senha" type="password" minlength="8" autocomplete="new-password" placeholder="Nova senha" aria-label="Nova senha"><button class="btn btn-primary" type="submit">Salvar senha</button><span class="sub" id="senha-msg"></span></form>
     </section>
     <section class="card" style="margin-bottom:12px">
+      <h2>Quem recebe cada aviso</h2>
+      <div class="desc">Marque quem recebe cada tipo de aviso no WhatsApp. Quem estiver marcado em "Só com o salão aberto" não recebe nada fora do horário. Se ninguém puder receber um aviso, vale a regra de reserva (equipe e gerência abaixo).</div>
+      <div class="tablewrap" id="cfg-avisos"><div class="empty">Carregando…</div></div>
+      <div class="toolbar" style="margin-top:8px"><button class="btn btn-primary" id="cfg-avisos-salvar">Salvar avisos</button><span class="sub" id="cfg-avisos-msg"></span></div>
+    </section>
+    <section class="card" style="margin-bottom:12px">
       <h2>Equipe que recebe os avisos</h2>
-      <div class="desc">Prioridade 1 é avisada primeiro. "Horário do salão" só recebe com o salão aberto; fora dele vai para quem é 24h.</div>
+      <div class="desc">Cadastro da equipe (nome e WhatsApp). Prioridade e horário valem só como regra de reserva, quando ninguém da tabela "Quem recebe cada aviso" puder receber.</div>
       <div class="tablewrap" id="cfg-equipe"><div class="empty">Carregando…</div></div>
     </section>
     <section class="card" style="margin-bottom:12px">
       <h2>Gerência</h2>
-      <div class="desc">Recebe toda transferência e dúvida do agente, além de quem está de plantão. Um telefone por linha, com 55 e DDD.</div>
+      <div class="desc">Regra de reserva: recebe transferências e dúvidas quando ninguém da tabela "Quem recebe cada aviso" puder receber. Um telefone por linha, com 55 e DDD.</div>
       <textarea id="cfg-gerentes" rows="3"></textarea>
       <div class="toolbar" style="margin-top:8px"><button class="btn" id="cfg-ger-salvar">Salvar gerência</button><span class="sub" id="cfg-ger-msg"></span></div>
     </section>
@@ -1110,8 +1120,35 @@ async function waConectar() {
     else if (n >= 40 || aba !== 'config') clearInterval(waTimer);
   }, 3000);
 }
+const avisosCfg = { dados: null };
+async function carregarAvisos() {
+  const el = $('#cfg-avisos');
+  if (DEMO) { el.innerHTML = '<div class="empty">Indisponível no modo demonstração.</div>'; return; }
+  const { data, error } = await sb.rpc('painel_avisos');
+  if (error) { el.innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
+  avisosCfg.dados = data;
+  const pes = data.pessoas || [], cats = data.categorias || [], cfgA = data.config || {};
+  const tem = (cat, tel) => ((cfgA.categorias || {})[cat] || []).includes(tel);
+  const dis = data.pode_editar ? '' : ' disabled';
+  const curto = (n) => String(n || '').replace(/\s*\(.*?\)\s*/g, ' ').trim();
+  el.innerHTML = `<table class="avisos"><tr><th>Aviso</th>${pes.map(p => `<th class="av-p" title="${esc(p.nome)} · ${esc(foneBR(p.telefone))}">${esc(curto(p.nome))}</th>`).join('')}</tr>` +
+    cats.map(c => `<tr><td><b>${esc(c.nome)}</b><div class="sub">${esc(c.desc)}</div></td>${pes.map(p => `<td class="av-c"><input type="checkbox" data-cat="${esc(c.id)}" data-tel="${esc(p.telefone)}"${tem(c.id, p.telefone) ? ' checked' : ''}${dis} aria-label="${esc(p.nome)} recebe ${esc(c.nome)}"></td>`).join('')}</tr>`).join('') +
+    `<tr class="av-aberto"><td><b>Só com o salão aberto</b><div class="sub">Não recebe nada fora do horário</div></td>${pes.map(p => `<td class="av-c"><input type="checkbox" data-aberto="${esc(p.telefone)}"${(cfgA.so_salao_aberto || []).includes(p.telefone) ? ' checked' : ''}${dis} aria-label="${esc(p.nome)} só com o salão aberto"></td>`).join('')}</tr></table>`;
+  $('#cfg-avisos-salvar').hidden = !data.pode_editar;
+  if (!data.pode_editar) $('#cfg-avisos-msg').textContent = 'Só a administração pode alterar.';
+}
+$('#cfg-avisos-salvar').addEventListener('click', async () => {
+  const categorias = {}; (avisosCfg.dados?.categorias || []).forEach(c => { categorias[c.id] = []; });
+  document.querySelectorAll('#cfg-avisos input[data-cat]:checked').forEach(i => categorias[i.dataset.cat].push(i.dataset.tel));
+  const so_salao_aberto = [...document.querySelectorAll('#cfg-avisos input[data-aberto]:checked')].map(i => i.dataset.aberto);
+  const vazios = Object.entries(categorias).filter(([, v]) => !v.length).map(([k]) => (avisosCfg.dados.categorias.find(c => c.id === k) || {}).nome);
+  if (vazios.length && !confirm(`Ninguém marcado em: ${vazios.join(', ')}. Esses avisos vão pela regra de reserva. Salvar mesmo assim?`)) return;
+  const { error } = await sb.rpc('painel_salvar_avisos', { p_config: { categorias, so_salao_aberto } });
+  $('#cfg-avisos-msg').textContent = error ? 'Não salvei: ' + error.message : 'Salvo ✓ Os próximos avisos já seguem esta tabela.';
+  if (!error) carregarAvisos();
+});
 async function carregarConfig() {
-  waStatus();
+  waStatus(); carregarAvisos();
   if (DEMO) { $('#cfg-equipe').innerHTML = '<div class="empty">Indisponível no modo demonstração.</div>'; return; }
   const { data, error } = await sb.rpc('painel_config');
   if (error) { $('#cfg-equipe').innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
