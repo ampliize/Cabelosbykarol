@@ -351,6 +351,16 @@ th { text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; font-w
 #cv-devolver:hover { background: #d96a00; border-color: #d96a00; }
 .cvhora { white-space: nowrap; }
 .cvfone { font-size: 12px; color: var(--text-muted); font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.midia { display: flex; flex-direction: column; gap: 4px; }
+.midia-img img { display: block; max-width: min(280px, 100%); max-height: 320px; border-radius: 10px; background: rgb(0 0 0 / .04); min-height: 60px; min-width: 60px; }
+.midia-img.fig img { max-width: 140px; max-height: 140px; background: none; }
+.midia audio { width: 260px; max-width: 100%; }
+.midia video { max-width: min(320px, 100%); max-height: 320px; border-radius: 10px; }
+.midia-doc { font-weight: 600; text-decoration: underline; }
+.midia-leg { font-size: 12.5px; }
+.midia-baixar { border: 1px solid var(--line); background: var(--surface-1); border-radius: 999px; padding: 2px 10px; font: inherit; font-size: 11.5px; cursor: pointer; color: var(--text-primary); }
+.midia-baixar:hover { border-color: var(--accent); }
+.midia-sem { font-size: 12px; color: var(--text-muted); font-style: italic; }
 </style>
 </head>
 <body>
@@ -904,6 +914,39 @@ async function verificarConversaAberta() {
     if (cv.sel === id && data && data !== cv.versao) { cv.versao = data; await abrirConversa(id, true); }
   } finally { cv.verificando = false; }
 }
+const ROT_MIDIA = { image: 'foto', audio: 'áudio', video: 'vídeo', document: 'documento', sticker: 'figurinha' };
+function conteudoMsg(m) {
+  const tipo = m.tipo;
+  if (!ROT_MIDIA[tipo]) return esc(m.texto || '[' + tipo + ']');
+  if (!m.media_path) return `<span class="midia-sem">[${ROT_MIDIA[tipo]}] arquivo recebido antes de o CRM guardar mídias: veja no WhatsApp</span>${m.texto && tipo !== 'document' ? '<br>' + esc(m.texto) : ''}`;
+  const nome = tipo === 'document' ? (m.texto || 'documento') : `${ROT_MIDIA[tipo]}-${m.id}`;
+  const attrs = `data-midia="${esc(m.media_path)}" data-nome="${esc(nome)}"`;
+  const baixar = `<button type="button" class="midia-baixar" ${attrs} data-baixar="1">Baixar</button>`;
+  let corpo = '';
+  if (tipo === 'image' || tipo === 'sticker') corpo = `<a class="midia-img${tipo === 'sticker' ? ' fig' : ''}" target="_blank" rel="noopener" ${attrs}><img alt="${ROT_MIDIA[tipo]} da cliente" ${attrs}></a>`;
+  else if (tipo === 'audio') corpo = `<audio controls preload="none" ${attrs}></audio>`;
+  else if (tipo === 'video') corpo = `<video controls preload="metadata" ${attrs}></video>`;
+  else corpo = `<a class="midia-doc" target="_blank" rel="noopener" ${attrs}>📄 ${esc(nome)}</a>`;
+  const legenda = m.texto && tipo !== 'document' ? `<div class="midia-leg">${tipo === 'audio' ? '<b>Transcrição:</b> ' : ''}${esc(m.texto)}</div>` : '';
+  return `<div class="midia">${corpo}${legenda}<div>${baixar}</div></div>`;
+}
+const urlsMidia = {};
+async function carregarMidias(raiz, rolarFim) {
+  if (DEMO || !sb.storage) return;
+  const els = [...raiz.querySelectorAll('[data-midia]:not([data-baixar])')];
+  const faltam = [...new Set(els.map(e => e.dataset.midia).filter(p => !urlsMidia[p] || urlsMidia[p].exp < Date.now()))];
+  if (faltam.length) {
+    const { data } = await sb.storage.from('midias').createSignedUrls(faltam, 3600);
+    (data || []).forEach(d => { if (d.signedUrl) urlsMidia[d.path] = { url: d.signedUrl, exp: Date.now() + 50 * 60 * 1000 }; });
+  }
+  els.forEach(e => { const u = urlsMidia[e.dataset.midia]?.url; if (!u) return;
+    if (e.tagName === 'A') e.href = u; else if (!e.src) e.src = u; });
+  if (rolarFim) raiz.querySelectorAll('img[data-midia]').forEach(i => i.addEventListener('load', () => { raiz.scrollTop = raiz.scrollHeight; }, { once: true }));
+  raiz.querySelectorAll('[data-baixar]').forEach(b => b.onclick = async () => {
+    const { data, error } = await sb.storage.from('midias').createSignedUrl(b.dataset.midia, 300, { download: b.dataset.nome || true });
+    if (error || !data?.signedUrl) { alert('Não consegui baixar: ' + (error?.message || '')); return; }
+    location.href = data.signedUrl; });
+}
 const envioTag = (m) => m.envio === 'enviando' ? ' <span class="envio">· enviando…</span>'
   : m.envio === 'enviada' ? ' <span class="envio ok" title="Enviada pelo WhatsApp">✓</span>'
   : m.envio === 'falhou' ? ` <span class="envio erro" title="${esc(m.erro_envio || '')}">· ⚠ não enviada${m.erro_envio ? ': ' + esc(String(m.erro_envio).slice(0, 80)) : ''}</span>` : '';
@@ -951,11 +994,12 @@ async function abrirConversa(id, silencioso) {
       ? 'Conversa transferida pelo agente: ela fica com a equipe e o agente só volta quando alguém clicar em <b>Devolver ao agente</b>.'
       : 'Quando a equipe responde pelo WhatsApp do salão, o agente pausa sozinho e só volta depois de 2 horas (ou quando alguém clicar em <b>Devolver ao agente</b>).'}</div>
     ${c.handoffs.filter(h => !h.resolvido_em).map(h => `<div class="banner">Transferida: <b>${esc(MOTIVOS[h.motivo] || h.motivo)}</b>${h.resumo ? ' · ' + esc(h.resumo) : ''}</div>`).join('')}
-    <div class="chat" id="cv-chat">${c.mensagens.map(m => `<div class="bal ${m.autor === 'cliente' ? 'in' : m.autor === 'sistema' ? 'sistema' : 'out ' + esc(m.autor)}${m.envio === 'falhou' ? ' falhou' : ''}">${esc(m.texto || '[' + m.tipo + ']')}<small>${esc(AUTOR[m.autor] || m.autor)} · ${hora(m.em)}${envioTag(m)}</small></div>`).join('') || '<div class="empty">Sem mensagens.</div>'}</div>
+    <div class="chat" id="cv-chat">${c.mensagens.map(m => `<div class="bal ${m.autor === 'cliente' ? 'in' : m.autor === 'sistema' ? 'sistema' : 'out ' + esc(m.autor)}${m.envio === 'falhou' ? ' falhou' : ''}">${conteudoMsg(m)}<small>${esc(AUTOR[m.autor] || m.autor)} · ${hora(m.em)}${envioTag(m)}</small></div>`).join('') || '<div class="empty">Sem mensagens.</div>'}</div>
     <form class="composer" id="cv-form"><textarea id="cv-texto" rows="2" maxlength="4000" placeholder="Escreva para a cliente… (Enter envia, Shift+Enter pula linha)" aria-label="Mensagem para a cliente"></textarea><button class="btn btn-primary" type="submit">Enviar</button></form>
     <div class="sub" id="cv-env-msg">Sai pelo WhatsApp do salão. O agente pausa nesta conversa por 2 horas.</div>
     ${c.pre_agendamentos.length ? `<details><summary>Pré-agendamentos da assistente (${c.pre_agendamentos.length}) · a equipe confirma</summary><table class="stack"><tr><th>Serviço</th><th>Quando</th><th>Situação</th></tr>${c.pre_agendamentos.map(p => `<tr><td>${esc(p.servico)}<div class="sub">${esc(p.profissional || '')}</div></td><td>${ddmm(p.data)} ${esc(p.hora)}</td><td>${esc(p.escrita || p.estado)}</td></tr>`).join('')}</table></details>` : ''}`;
   const chat = $('#cv-chat'); if (noFim || !silencioso) chat.scrollTop = chat.scrollHeight;
+  carregarMidias(chat, noFim || !silencioso);
   cv.rascunhoDe = id; if (rascunho) $('#cv-texto').value = rascunho;
   if (focado) { const t = $('#cv-texto'); t.focus(); t.setSelectionRange(cursor, cursor); }
   $('#cv-texto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#cv-form').requestSubmit(); } });
