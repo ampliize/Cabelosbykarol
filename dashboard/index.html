@@ -385,6 +385,14 @@ table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: co
 .ag-kpi.ia b { color: #6a3fd1; }
 .ag-or { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; background: #f1e5cf; }
 .ag-or.ia { background: #ece3ff; color: #5a32c0; }
+.apr { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 6px; }
+.apr-top { display: flex; gap: 8px; align-items: center; }
+.apr-l { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-muted); }
+.apr-l input, .apr-l textarea { font: inherit; font-size: 13.5px; color: var(--text-primary); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; background: var(--surface-1); }
+.apr-ok { background: #1e9e4a; border-color: #1e9e4a; color: #fff; font-weight: 700; }
+.apr-no { color: #c62828; border-color: #efb3bc; }
+.apr-lista { margin: 8px 0 0; padding-left: 18px; font-size: 13px; }
+.apr-lista li { margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -529,6 +537,11 @@ table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: co
       <h2>Minha senha</h2>
       <div class="desc">Troque a senha de acesso a este painel (mínimo 8 caracteres).</div>
       <form class="toolbar" id="f-senha"><input id="nova-senha" type="password" minlength="8" autocomplete="new-password" placeholder="Nova senha" aria-label="Nova senha"><button class="btn btn-primary" type="submit">Salvar senha</button><span class="sub" id="senha-msg"></span></form>
+    </section>
+    <section class="card" style="margin-bottom:12px" id="cfg-aprender-sec" hidden>
+      <h2>Aprendizados da IA</h2>
+      <div class="desc">Toda noite a IA lê como a equipe respondeu as clientes no dia e sugere o que aprender. Nada entra no atendimento sem aprovação. Dá para editar o texto antes de aprovar. "Base" = resposta que a IA consulta quando a cliente pergunta; "Jeito de atender" = orientação de como falar.</div>
+      <div id="cfg-aprender"><div class="empty">Carregando…</div></div>
     </section>
     <section class="card" style="margin-bottom:12px">
       <h2>Quem recebe cada aviso</h2>
@@ -1189,8 +1202,37 @@ $('#cfg-avisos-salvar').addEventListener('click', async () => {
   $('#cfg-avisos-msg').textContent = error ? 'Não salvei: ' + error.message : 'Salvo ✓ Os próximos avisos já seguem esta tabela.';
   if (!error) carregarAvisos();
 });
+async function carregarAprendizados() {
+  if (DEMO) return;
+  const { data, error } = await sb.rpc('painel_aprendizados');
+  const sec = $('#cfg-aprender-sec');
+  if (error || !data?.pode_aprovar) { sec.hidden = true; return; }
+  sec.hidden = false;
+  const P = data.pendentes || [], A = data.aprovados || [];
+  const rot = (t) => t === 'kb' ? 'Base de conhecimento' : 'Jeito de atender';
+  $('#cfg-aprender').innerHTML = (!P.length ? '<div class="empty">Nenhuma sugestão esperando aprovação.</div>' :
+    `<div class="sub" style="margin-bottom:8px">${P.length} sugest${P.length > 1 ? 'ões' : 'ão'} esperando aprovação</div>` +
+    P.map(a => `<div class="apr" data-id="${a.id}">
+      <div class="apr-top"><span class="ag-or${a.tipo === 'kb' ? '' : ' ia'}">${rot(a.tipo)}</span><span class="sub">dia ${ddmm(a.dia)}${a.categoria && a.tipo === 'kb' ? ' · ' + esc(a.categoria) : ''}</span></div>
+      ${a.tipo === 'kb' ? `<label class="apr-l">Pergunta da cliente<input class="apr-p" value="${esc(a.pergunta || '')}"></label>` : ''}
+      <label class="apr-l">${a.tipo === 'kb' ? 'Resposta' : 'Orientação'}<textarea class="apr-r" rows="3">${esc(a.resposta || '')}</textarea></label>
+      ${a.motivo ? `<div class="sub"><b>Por quê:</b> ${esc(a.motivo)}</div>` : ''}
+      ${a.exemplo ? `<div class="sub"><b>De onde veio:</b> ${esc(a.exemplo)}</div>` : ''}
+      <div class="toolbar" style="margin-top:6px"><button class="btn apr-ok" type="button">Aprovar</button><button class="btn apr-no" type="button">Recusar</button><span class="sub apr-msg"></span></div></div>`).join('')) +
+    (A.length ? `<details style="margin-top:10px"><summary>Já aprovados (${A.length})</summary><ul class="apr-lista">${A.map(a => `<li><span class="ag-or${a.tipo === 'kb' ? '' : ' ia'}">${rot(a.tipo)}</span> ${a.pergunta ? '<b>' + esc(a.pergunta) + '</b> — ' : ''}${esc(a.resposta)}</li>`).join('')}</ul></details>` : '');
+  document.querySelectorAll('#cfg-aprender .apr').forEach(card => {
+    const decidir = async (ok) => {
+      const { data: r, error: e } = await sb.rpc('painel_decidir_aprendizado', { p_id: +card.dataset.id, p_aprovar: ok,
+        p_pergunta: card.querySelector('.apr-p')?.value || null, p_resposta: card.querySelector('.apr-r').value });
+      if (e || r?.ok === false) { card.querySelector('.apr-msg').textContent = 'Não salvei: ' + (e?.message || r.erro); return; }
+      carregarAprendizados();
+    };
+    card.querySelector('.apr-ok').onclick = () => decidir(true);
+    card.querySelector('.apr-no').onclick = () => decidir(false);
+  });
+}
 async function carregarConfig() {
-  waStatus(); carregarAvisos();
+  waStatus(); carregarAvisos(); carregarAprendizados();
   if (DEMO) { $('#cfg-equipe').innerHTML = '<div class="empty">Indisponível no modo demonstração.</div>'; return; }
   const { data, error } = await sb.rpc('painel_config');
   if (error) { $('#cfg-equipe').innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
