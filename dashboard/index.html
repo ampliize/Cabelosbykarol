@@ -374,6 +374,17 @@ table.avisos th.av-p { writing-mode: vertical-rl; transform: rotate(180deg); whi
 table.avisos td.av-c { text-align: center; }
 table.avisos td.av-c input { width: 18px; height: 18px; accent-color: #1e9e4a; cursor: pointer; }
 table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.btn-ag { font-weight: 700; border-color: var(--accent); }
+.ag-dlg { width: min(1100px, 94vw); max-height: 88vh; border: 0; border-radius: 18px; padding: 18px 20px; background: var(--surface-1); color: var(--text-primary); box-shadow: 0 20px 60px rgb(0 0 0 / .25); }
+.ag-dlg::backdrop { background: rgb(40 25 20 / .45); }
+.ag-dlg-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ag-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 10px 0; }
+.ag-kpi { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.ag-kpi b { display: block; font-size: 26px; line-height: 1.1; }
+.ag-kpi span { font-size: 12px; color: var(--text-muted); }
+.ag-kpi.ia b { color: #6a3fd1; }
+.ag-or { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 700; background: #f1e5cf; }
+.ag-or.ia { background: #ece3ff; color: #5a32c0; }
 </style>
 </head>
 <body>
@@ -494,7 +505,14 @@ table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: co
         <button data-cv="todas" aria-pressed="true">Todas</button><button data-cv="nao_lidas" aria-pressed="false">Não lidas</button><button data-cv="equipe" aria-pressed="false">Com a equipe</button><button data-cv="aguardando" aria-pressed="false">Aguardando equipe</button>
       </div>
       <label>Buscar <input id="cv-busca" type="search" placeholder="nome ou telefone"></label>
+      <button class="btn btn-ag" type="button" id="ag-dia-abrir">📅 Agendamentos do dia</button>
     </div>
+    <dialog id="ag-dia-dlg" class="ag-dlg" aria-labelledby="ag-dia-tit">
+      <div class="ag-dlg-top"><h2 id="ag-dia-tit">Agendamentos feitos no dia</h2>
+        <div class="toolbar"><button class="btn" type="button" id="ag-dia-prev" aria-label="Dia anterior">◀</button><input type="date" id="ag-dia-data" aria-label="Dia"><button class="btn" type="button" id="ag-dia-next" aria-label="Próximo dia">▶</button><button class="btn" type="button" id="ag-dia-fechar">Fechar</button></div></div>
+      <div class="desc">Agendamentos lançados no dia escolhido (não é a agenda do dia). "Equipe" = lançado pela equipe no Belasis; "IA" = pré-agendamento feito pela assistente no WhatsApp.</div>
+      <div id="ag-dia-corpo"><div class="empty">Carregando…</div></div>
+    </dialog>
     <div class="cvgrid">
       <div class="card cvlist" id="cv-lista"><div class="empty">Carregando…</div></div>
       <div class="card" id="cv-det"><div class="empty">Escolha uma conversa para ver o histórico.</div></div>
@@ -1120,6 +1138,30 @@ async function waConectar() {
     else if (n >= 40 || aba !== 'config') clearInterval(waTimer);
   }, 3000);
 }
+// ---------------------------------------------------------------- Agendamentos do dia
+const hojeLocal = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Maceio' });
+async function carregarAgDia() {
+  const dia = $('#ag-dia-data').value || hojeLocal(); $('#ag-dia-data').value = dia;
+  const el = $('#ag-dia-corpo'); el.innerHTML = '<div class="empty">Carregando…</div>';
+  const { data, error } = await sb.rpc('painel_agendamentos_dia', { p_dia: dia });
+  if (error) { el.innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
+  const L = data.lista || [];
+  const ddmm2 = (d) => d ? d.slice(8, 10) + '/' + d.slice(5, 7) : '';
+  el.innerHTML = `<div class="ag-kpis"><div class="ag-kpi"><b>${data.total}</b><span>agendamentos</span></div><div class="ag-kpi"><b>${data.equipe}</b><span>pela equipe</span></div><div class="ag-kpi ia"><b>${data.ia}</b><span>pré-agendamentos da IA</span></div></div>` +
+    (data.estimado ? '<div class="sub" style="margin:6px 0">Até 04/12 a hora de lançamento é estimada (o registro começou neste dia).</div>' : '') +
+    (!L.length ? '<div class="empty">Nenhum agendamento lançado neste dia.</div>' :
+    `<div class="tablewrap"><table><tr><th>Lançado</th><th>Origem</th><th>Cliente</th><th>Serviço</th><th>Profissional</th><th>Atendimento</th><th>Situação</th></tr>` +
+    L.map(r => `<tr><td>${data.estimado && r.origem === 'equipe' ? '—' : esc(new Date(r.lancado_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Maceio' }))}</td>
+      <td>${r.origem === 'ia' ? '<span class="ag-or ia">IA</span>' : '<span class="ag-or">Equipe</span>'}</td>
+      <td><b>${esc(r.cliente)}</b><div class="cvfone">${esc(foneBR(r.telefone))}</div></td><td>${esc(r.servicos || '—')}</td><td>${esc(r.profissionais || '—')}</td>
+      <td>${ddmm2(r.data)} ${esc((r.hora || '').slice(0, 5))}</td><td>${esc(r.situacao || '')}</td></tr>`).join('') + '</table></div>');
+}
+$('#ag-dia-abrir').addEventListener('click', () => { if (DEMO) return; $('#ag-dia-data').value = hojeLocal(); $('#ag-dia-dlg').showModal(); carregarAgDia(); });
+$('#ag-dia-fechar').addEventListener('click', () => $('#ag-dia-dlg').close());
+$('#ag-dia-data').addEventListener('change', carregarAgDia);
+const moverAgDia = (n) => { const d = new Date(($('#ag-dia-data').value || hojeLocal()) + 'T12:00:00'); d.setDate(d.getDate() + n); $('#ag-dia-data').value = d.toISOString().slice(0, 10); carregarAgDia(); };
+$('#ag-dia-prev').addEventListener('click', () => moverAgDia(-1));
+$('#ag-dia-next').addEventListener('click', () => moverAgDia(1));
 const avisosCfg = { dados: null };
 async function carregarAvisos() {
   const el = $('#cfg-avisos');
