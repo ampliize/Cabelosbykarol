@@ -959,14 +959,14 @@ const tagStatus = (c) => c.bot_desativado ? statusTag('critical', 'Sem agente (n
   : c.status === 'bot' ? statusTag('good', 'Agente atendendo')
   : c.status === 'aguardando_humano' ? statusTag('critical', 'Aguardando equipe')
   : (c.handoff || (c.handoffs || []).some(h => !h.resolvido_em)) ? statusTag('warning', 'Equipe atendendo · transferida')
-  : statusTag('warning', 'Equipe atendendo' + (c.pausado_ate ? ` · agente volta em ${minutosAte(c.pausado_ate)} min` : ''));
+  : statusTag('warning', 'Equipe atendendo' + (c.ia_volta_em ? (minutosAte(c.ia_volta_em) > 0 ? ` · agente volta em ${minutosAte(c.ia_volta_em)} min se ninguém responder` : ' · cliente sem resposta há mais de 20 min') : ''));
 async function carregarConversas() {
   atualizarTituloNaoLidas();
   if (DEMO) { $('#cv-lista').innerHTML = '<div class="empty">Indisponível no modo demonstração.</div>'; return; }
   const { data, error } = await sb.rpc('painel_conversas', { p_filtro: cv.filtro, p_busca: cv.busca || null });
   if (error) { $('#cv-lista').innerHTML = `<div class="empty">Erro: ${esc(error.message)}</div>`; return; }
   const lista = data || [];
-  const sigLista = JSON.stringify([cv.sel, lista.map(c => [c.id, c.ultima_msg_em, c.ultimo_texto, c.status, c.pausado_ate, c.pre_agendamentos, c.nao_lidas])]);
+  const sigLista = JSON.stringify([cv.sel, lista.map(c => [c.id, c.ultima_msg_em, c.ultimo_texto, c.status, c.pausado_ate, c.ia_volta_em, c.pre_agendamentos, c.nao_lidas])]);
   if (cv.sigLista === sigLista) { verificarConversaAberta(); return; }
   cv.sigLista = sigLista;
   $('#cv-lista').innerHTML = !lista.length ? '<div class="empty">Nenhuma conversa.</div>' : lista.map(c => `<button class="cvitem${c.nao_lidas ? ' naolida' : ''}" data-id="${esc(c.id)}" aria-current="${c.id === cv.sel}"${c.nao_lidas ? ` aria-label="${esc(c.nome)}, ${c.nao_lidas} mensage${c.nao_lidas > 1 ? 'ns' : 'm'} não lida${c.nao_lidas > 1 ? 's' : ''}"` : ''}>
@@ -1052,7 +1052,7 @@ async function abrirConversa(id, silencioso) {
   if (!document.hidden && (!silencioso || document.querySelector(`.cvitem.naolida[data-id="${CSS.escape(id)}"]`))) marcarLida(id);
   // atualização em tempo real: só redesenha quando algo mudou (não atrapalha quem está digitando)
   const ult = c.mensagens[c.mensagens.length - 1];
-  const assinatura = [id, c.mensagens.length, ult?.em, ult?.texto, c.mensagens.slice(-5).map(m => m.envio || '').join(','), c.status, c.pausado_ate, c.bot_desativado, c.handoffs.length, c.pre_agendamentos.length].join('|');
+  const assinatura = [id, c.mensagens.length, ult?.em, ult?.texto, c.mensagens.slice(-5).map(m => m.envio || '').join(','), c.status, c.pausado_ate, c.ia_volta_em, c.bot_desativado, c.handoffs.length, c.pre_agendamentos.length].join('|');
   if (silencioso && cv.assinatura === assinatura) return;
   cv.assinatura = assinatura;
   const focado = document.activeElement?.id === 'cv-texto', cursor = focado ? $('#cv-texto').selectionStart : 0;
