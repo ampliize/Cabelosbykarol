@@ -487,7 +487,7 @@ table.avisos tr.av-aberto td { border-top: 2px solid var(--line); background: co
   <section class="grid half">
     <div class="card">
       <h2>Agora com a equipe</h2>
-      <div class="desc">Agrupadas pelo motivo. Quem está esperando resposta fica no topo; clique para abrir a conversa. Transferidas pela IA só voltam quando alguém clicar em "Devolver ao agente".</div>
+      <div class="desc">Agrupadas pelo motivo. Quem está esperando resposta fica no topo; clique para abrir a conversa. Transferidas pela IA só voltam quando alguém clicar em "Devolver ao agente"; se a cliente ficar 20 min sem resposta, ela recebe um aviso automático de que a equipe já responde.</div>
       <div class="tablewrap" id="table-agora"></div>
     </div>
     <div class="card">
@@ -1062,12 +1062,12 @@ async function abrirConversa(id, silencioso) {
       <div><button class="btn btn-mini so-mobile" type="button" onclick="document.getElementById('cv-lista').scrollIntoView({ behavior: 'smooth', block: 'start' })">← Voltar à lista</button><h2>${esc(c.nome)}</h2><div class="sub"><a href="https://wa.me/${esc(c.telefone)}" target="_blank" rel="noopener">wa.me/${esc(c.telefone)}</a> · ${tagStatus(c)}</div></div>
       <div class="controls">${c.status === 'bot' && !c.bot_desativado ? '<button class="btn" id="cv-assumir">Assumir conversa</button>' : '<button class="btn" id="cv-devolver">Devolver ao agente</button>'}</div></div>
     <div class="desc" style="margin-top:6px">${c.handoffs.some(h => !h.resolvido_em)
-      ? 'Conversa transferida pelo agente: ela fica com a equipe e o agente só volta quando alguém clicar em <b>Devolver ao agente</b>.'
-      : 'Quando a equipe responde pelo WhatsApp do salão, o agente pausa sozinho e só volta depois de 2 horas (ou quando alguém clicar em <b>Devolver ao agente</b>).'}</div>
+      ? 'Conversa transferida pelo agente: ela fica com a equipe e o agente só volta quando alguém clicar em <b>Devolver ao agente</b>. Se a cliente ficar 20 min sem resposta, ela recebe uma vez o aviso de que a equipe já responde.'
+      : 'Quando a equipe responde pelo WhatsApp do salão, o agente pausa sozinho. Se a cliente ficar 20 min sem resposta da equipe, o agente volta a atender (ou quando alguém clicar em <b>Devolver ao agente</b>).'}</div>
     ${c.handoffs.filter(h => !h.resolvido_em).map(h => `<div class="banner">Transferida: <b>${esc(MOTIVOS[h.motivo] || h.motivo)}</b>${h.resumo ? ' · ' + esc(h.resumo) : ''}</div>`).join('')}
     <div class="chat" id="cv-chat">${c.mensagens.map(m => `<div class="bal ${m.autor === 'cliente' ? 'in' : m.autor === 'sistema' ? 'sistema' : 'out ' + esc(m.autor)}${m.envio === 'falhou' ? ' falhou' : ''}">${conteudoMsg(m)}<small>${esc(AUTOR[m.autor] || m.autor)} · ${hora(m.em)}${envioTag(m)}</small></div>`).join('') || '<div class="empty">Sem mensagens.</div>'}</div>
     <form class="composer" id="cv-form"><textarea id="cv-texto" rows="2" maxlength="4000" placeholder="Escreva para a cliente… (Enter envia, Shift+Enter pula linha)" aria-label="Mensagem para a cliente"></textarea><button class="btn btn-primary" type="submit">Enviar</button></form>
-    <div class="sub" id="cv-env-msg">Sai pelo WhatsApp do salão. O agente pausa nesta conversa por 2 horas.</div>
+    <div class="sub" id="cv-env-msg">Sai pelo WhatsApp do salão. O agente pausa nesta conversa; se a cliente ficar 20 min sem resposta, ele volta a atender.</div>
     ${c.pre_agendamentos.length ? `<details><summary>Pré-agendamentos da assistente (${c.pre_agendamentos.length}) · a equipe confirma</summary><table class="stack"><tr><th>Serviço</th><th>Quando</th><th>Situação</th></tr>${c.pre_agendamentos.map(p => `<tr><td>${esc(p.servico)}<div class="sub">${esc(p.profissional || '')}</div></td><td>${ddmm(p.data)} ${esc(p.hora)}</td><td>${esc(p.escrita || p.estado)}</td></tr>`).join('')}</table></details>` : ''}`;
   const chat = $('#cv-chat'); if (noFim || !silencioso) chat.scrollTop = chat.scrollHeight;
   carregarMidias(chat, noFim || !silencioso);
@@ -1085,7 +1085,7 @@ async function abrirConversa(id, silencioso) {
     const { data, error } = await sb.rpc('painel_enviar_mensagem', { p_conversa_id: id, p_texto: txt });
     btn.disabled = false;
     if (error || data?.ok === false) { prov.remove(); $('#cv-texto').value = txt; $('#cv-env-msg').textContent = 'Não enviei: ' + (error?.message || data.erro); return; }
-    $('#cv-env-msg').textContent = 'Sai pelo WhatsApp do salão. O agente pausa nesta conversa por 2 horas.';
+    $('#cv-env-msg').textContent = 'Sai pelo WhatsApp do salão. O agente pausa nesta conversa; se a cliente ficar 20 min sem resposta, ele volta a atender.';
     cv.versao = null; abrirConversa(id, true); });
   $('#cv-assumir')?.addEventListener('click', () => assumir(id, true));
   $('#cv-devolver')?.addEventListener('click', () => assumir(id, false));
